@@ -1,0 +1,92 @@
+Loaded 19 runs from the site's JS solver (headless Edge).
+
+[E1] kind=dual status=optimal
+   iterates: 4 tableaux, 96 entries match exact arithmetic; pivots: x5->x1, x4->x2, x3->x4
+   OPTIMAL z* = 1500 (linprog 1500); x = ['0', '30', '0', '135', '0'] (= linprog x)
+   y = ['-16', '0', '-6'] differs from linprog's dual [-25.0, -0.0, -0.0] (dual degenerate optimum; both optimal); checks: primal feas ✓ dual feas (cbar>=0) ✓ x_j*cbar_j = 0 ✓ b^T y = c^T x = 1500 ✓
+   original form: min objective = 1500; linprog on inequality form agrees
+[E1_tovey] kind=dual status=optimal
+   iterates: 3 tableaux, 72 entries match exact arithmetic; pivots: x5->x1, x3->x2
+   OPTIMAL z* = 1500 (linprog 1500); x = ['0', '30', '0', '135', '0'] (= linprog x)
+   y = ['-16', '0', '-6'] differs from linprog's dual [-25.0, -0.0, -0.0] (dual degenerate optimum; both optimal); checks: primal feas ✓ dual feas (cbar>=0) ✓ x_j*cbar_j = 0 ✓ b^T y = c^T x = 1500 ✓
+   original form: min objective = 1500; linprog on inequality form agrees
+[E1_bland] kind=dual status=optimal
+   iterates: 2 tableaux, 48 entries match exact arithmetic; pivots: x3->x2
+   OPTIMAL z* = 1500 (linprog 1500); x = ['0', '30', '0', '135', '0'] (= linprog x)
+   y = ['-25', '0', '0'] matches linprog duals; checks: primal feas ✓ dual feas (cbar>=0) ✓ x_j*cbar_j = 0 ✓ b^T y = c^T x = 1500 ✓
+   original form: min objective = 1500; linprog on inequality form agrees
+[E1_degenerate] kind=forced-pivot status=optimal
+   iterates: 2 tableaux, 48 entries match exact arithmetic; pivots: x1->x5
+   forced degenerate pivot: primal point unchanged, new dual still feasible: True
+[E2_primal] kind=primal status=optimal
+   iterates: 3 tableaux, 45 entries match exact arithmetic; pivots: x3->x2, x4->x1
+   OPTIMAL z* = -84 (linprog -84); x = ['8', '12', '0', '0'] (= linprog x)
+   y = ['-2', '-1'] matches linprog duals; checks: primal feas ✓ dual feas (cbar>=0) ✓ x_j*cbar_j = 0 ✓ b^T y = c^T x = -84 ✓
+   original form: max objective = 84; linprog on inequality form agrees
+[D2_dual] kind=dual status=optimal
+   iterates: 3 tableaux, 45 entries match exact arithmetic; pivots: π4->π1, π3->π2
+   OPTIMAL z* = 84 (linprog 84); x = ['2', '1', '0', '0'] (= linprog x)
+   y = ['-8', '-12'] matches linprog duals; checks: primal feas ✓ dual feas (cbar>=0) ✓ x_j*cbar_j = 0 ✓ b^T y = c^T x = 84 ✓
+   original form: min objective = 84; linprog on inequality form agrees
+[E3] kind=dual status=infeasible
+   iterates: 2 tableaux, 56 entries match exact arithmetic; pivots: x5->x1
+   INFEASIBLE confirmed by linprog (status 2). Dual ray d = ['0', '-1', '-1']: A^T d <= 0 ✓, b^T d = 21 > 0 ✓ (dual unbounded)
+[CUT_c1] kind=dual status=optimal
+   iterates: 2 tableaux, 48 entries match exact arithmetic; pivots: x5->x3
+   OPTIMAL z* = -80 (linprog -80); x = ['10', '10', '2', '0', '0'] (= linprog x)
+   y = ['0', '-3', '-2'] matches linprog duals; checks: primal feas ✓ dual feas (cbar>=0) ✓ x_j*cbar_j = 0 ✓ b^T y = c^T x = -80 ✓
+   original form: max objective = 80; linprog on inequality form agrees
+[CUT_c2] kind=dual status=optimal
+   iterates: 2 tableaux, 48 entries match exact arithmetic; pivots: x5->x3
+   OPTIMAL z* = -82 (linprog -82); x = ['9', '11', '1', '0', '0'] (= linprog x)
+   y = ['0', '-5', '-2'] matches linprog duals; checks: primal feas ✓ dual feas (cbar>=0) ✓ x_j*cbar_j = 0 ✓ b^T y = c^T x = -82 ✓
+   original form: max objective = 82; linprog on inequality form agrees
+[CUT_c3] kind=dual status=optimal
+   iterates: 2 tableaux, 48 entries match exact arithmetic; pivots: x5->x3
+   OPTIMAL z* = -80 (linprog -80); x = ['10', '10', '2', '0', '0'] (= linprog x)
+   y = ['0', '-2', '-1'] matches linprog duals; checks: primal feas ✓ dual feas (cbar>=0) ✓ x_j*cbar_j = 0 ✓ b^T y = c^T x = -80 ✓
+   original form: max objective = 80; linprog on inequality form agrees
+[CUT_c4] kind=dual status=optimal
+   iterates: 2 tableaux, 48 entries match exact arithmetic; pivots: x5->x4
+   OPTIMAL z* = -82 (linprog -82); x = ['4', '14', '0', '2', '0'] (= linprog x)
+   y = ['-1', '0', '-1'] matches linprog duals; checks: primal feas ✓ dual feas (cbar>=0) ✓ x_j*cbar_j = 0 ✓ b^T y = c^T x = -82 ✓
+   original form: max objective = 82; linprog on inequality form agrees
+[CUT_c1_then] kind=dual status=optimal
+   iterates: 2 tableaux, 70 entries match exact arithmetic; pivots: x6->x4
+   OPTIMAL z* = -77 (linprog -77); x = ['9', '10', '3', '1', '0', '0'] (= linprog x)
+   y = ['0', '0', '-5', '-3'] matches linprog duals; checks: primal feas ✓ dual feas (cbar>=0) ✓ x_j*cbar_j = 0 ✓ b^T y = c^T x = -77 ✓
+   original form: max objective = 77; linprog on inequality form agrees
+[CUT_c1_cold] kind=primal status=optimal
+   iterates: 3 tableaux, 72 entries match exact arithmetic; pivots: x5->x2, x4->x1
+   OPTIMAL z* = -80 (linprog -80); x = ['10', '10', '2', '0', '0'] (= linprog x)
+   y = ['0', '-3', '-2'] matches linprog duals; checks: primal feas ✓ dual feas (cbar>=0) ✓ x_j*cbar_j = 0 ✓ b^T y = c^T x = -80 ✓
+   original form: max objective = 80; linprog on inequality form agrees
+[RHS_E2] kind=dual status=optimal
+   iterates: 2 tableaux, 30 entries match exact arithmetic; pivots: x1->x3
+   OPTIMAL z* = -100 (linprog -100); x = ['0', '20', '4', '0'] (= linprog x)
+   y = ['0', '-5'] matches linprog duals; checks: primal feas ✓ dual feas (cbar>=0) ✓ x_j*cbar_j = 0 ✓ b^T y = c^T x = -100 ✓
+   original form: max objective = 100; linprog on inequality form agrees
+[P1] kind=dual status=optimal
+   iterates: 3 tableaux, 54 entries match exact arithmetic; pivots: x5->x1, x4->x5
+   OPTIMAL z* = 200 (linprog 200); x = ['10', '0', '0', '0', '18'] (= linprog x)
+   y = ['-20', '0'] matches linprog duals; checks: primal feas ✓ dual feas (cbar>=0) ✓ x_j*cbar_j = 0 ✓ b^T y = c^T x = 200 ✓
+   original form: min objective = 200; linprog on inequality form agrees
+[P2] kind=dual status=infeasible
+   iterates: 3 tableaux, 45 entries match exact arithmetic; pivots: x3->x1, x4->x2
+   INFEASIBLE confirmed by linprog (status 2). Dual ray d = ['-2', '-1']: A^T d <= 0 ✓, b^T d = 45 > 0 ✓ (dual unbounded)
+[P3] kind=dual status=optimal
+   iterates: 2 tableaux, 70 entries match exact arithmetic; pivots: x6->x5
+   OPTIMAL z* = 18 (linprog 18); x = ['5', '0', '5/2', '1', '1/2', '0'] (= linprog x)
+   y = ['0', '0', '0', '-2'] matches linprog duals; checks: primal feas ✓ dual feas (cbar>=0) ✓ x_j*cbar_j = 0 ✓ b^T y = c^T x = 18 ✓
+[P4] kind=dual status=optimal
+   iterates: 2 tableaux, 70 entries match exact arithmetic; pivots: x6->x5
+   OPTIMAL z* = 1650 (linprog 1650); x = ['10', '25', '0', '80', '25', '0'] (= linprog x)
+   y = ['-40', '0', '0', '-30'] matches linprog duals; checks: primal feas ✓ dual feas (cbar>=0) ✓ x_j*cbar_j = 0 ✓ b^T y = c^T x = 1650 ✓
+   original form: min objective = 1650; linprog on inequality form agrees
+[P5] kind=dual status=optimal
+   iterates: 2 tableaux, 30 entries match exact arithmetic; pivots: x2->x4
+   OPTIMAL z* = -96 (linprog -96); x = ['32', '0', '0', '2'] (= linprog x)
+   y = ['-3', '0'] matches linprog duals; checks: primal feas ✓ dual feas (cbar>=0) ✓ x_j*cbar_j = 0 ✓ b^T y = c^T x = -96 ✓
+   original form: max objective = 96; linprog on inequality form agrees
+
+ALL CHECKS PASSED
