@@ -22,7 +22,7 @@
     for (let j = 0; j < N; j++) h += `<th class="${j === k ? 'pivot-col' : ''}">${P.names[j]}</th>`;
     h += '<th class="rhs">RHS</th>' + (kind === 'primal' && isPivot ? '<th>ratio</th>' : '') + '</tr></thead><tbody>';
     // row 0
-    h += '<tr class="row0"><td class="lbl" title="reduced costs c̄ and −z">c̄ | −z</td>';
+    h += '<tr class="row0"><td class="lbl" title="row 0: reduced costs c̄, with −z in the corner">row 0: c̄ | −z</td>';
     for (let j = 0; j < N; j++) {
       const v = s.T[0][j];
       const cls = [j === k ? 'pivot-col' : '', v < -DS.EPS ? 'neg' : '', basic.has(j) ? 'basic-col' : ''].join(' ');
@@ -96,7 +96,7 @@
     const lv = s.basis[st.r - 1];
     out.push(`<p>Negative basic variables: $${negs.join(',\\; ')}$. Leaving row: $${nm(lv)}$ (${ruleText[opts.rule] || ruleText['most-negative']}).</p>`);
     if (st.status === 'infeasible') {
-      out.push(`<p><span class="badge bad">✗ primal infeasible</span> Row $${nm(lv)}$ has no negative entry $\\bar\\alpha_{rj}$, so it reads $${nm(lv)} + \\sum_{j\\in N}\\bar\\alpha_{rj}x_j = ${t(s.T[st.r][N])}$ with all $\\bar\\alpha_{rj}\\ge 0$, which no $x\\ge 0$ satisfies. Equivalently, the dual can move along $d = (${st.ray.map(t).join(',\\,')})$ forever: $A^{\\mathsf T}d\\le 0$ and $b^{\\mathsf T}d = ${t(-s.T[st.r][N])} > 0$, so the dual is unbounded.</p>`);
+      out.push(`<p><span class="badge bad">✗ primal infeasible</span> Row $${nm(lv)}$ has no negative entry $\\bar\\alpha_{rj}$, so it reads $${nm(lv)} + \\sum_{j\\in N}\\bar\\alpha_{rj}x_j = ${t(s.T[st.r][N])}$ with all $\\bar\\alpha_{rj}\\ge 0$, which no $x\\ge 0$ satisfies. Equivalently, the dual can move along $d = (${st.ray.map(t).join(',\\,')})$ forever: $A^{\\mathsf T}d\\le 0$ and $b^{\\mathsf T}d = ${t(-s.T[st.r][N])} > 0$. Since the current $y$ is dual feasible, the dual problem is unbounded.</p>`);
       return out.join('');
     }
     const cl = st.cands.map((c) => `${nm(c.j)}:\\ ${t(c.cbar)}/|${t(c.alpha)}| = ${t(c.ratio)}`);

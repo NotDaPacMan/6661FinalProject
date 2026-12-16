@@ -1,4 +1,4 @@
-Loaded 19 runs from the site's JS solver (headless Edge).
+Loaded 19 runs from the site's JS solver in a headless browser.
 
 [E1] kind=dual status=optimal
    iterates: 4 tableaux, 96 entries match exact arithmetic; pivots: x5->x1, x4->x2, x3->x4

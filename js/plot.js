@@ -171,7 +171,7 @@
           .attr('x1', x(cseg[0][0])).attr('y1', y(cseg[0][1])).attr('x2', x(cseg[1][0])).attr('y2', y(cseg[1][1]));
       }
 
-      // cone of normals of the binding (nonbasic) constraints, and the min-form cost vector c
+      // cone of the vectors orthogonal to the binding (nonbasic) constraints, and the min-form cost vector c
       this.gCone.selectAll('*').remove();
       const p = DS.point(s);
       if (showCone) {

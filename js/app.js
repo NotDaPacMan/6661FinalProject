@@ -58,7 +58,7 @@
   document.body.normalize();
 
   /* ------------------------------------------------------------ shared legend */
-  function legendHTML(kind) {
+  function legendHTML(kind, cone = true) {
     return [
       '<span><span class="area"></span>feasible region</span>',
       '<span><span class="dot" style="background:var(--critical)"></span>basic solution, primal infeasible</span>',
@@ -66,7 +66,7 @@
       `<span><span class="sw" style="border-color:var(--series-2)"></span>${kind === 'primal' ? 'leaving var: its constraint becomes binding' : 'leaving var: violated constraint becomes binding'}</span>`,
       '<span><span class="sw dash" style="border-color:var(--series-3)"></span>entering var: constraint released</span>',
       '<span><span class="sw dash" style="border-color:var(--series-1)"></span>objective contour cᵀx = z</span>',
-      '<span><span class="sw" style="border-color:var(--text-primary)"></span>cone: binding normals g (×c̄ⱼ) and c</span>',
+      cone ? '<span><span class="sw" style="border-color:var(--text-primary)"></span>cone: vectors g (×c̄ⱼ) orthogonal to the binding constraints, and c</span>' : '',
     ].join('');
   }
 
@@ -149,7 +149,6 @@
       `<span><span class="sw" style="border-color:var(--series-3)"></span>entering ${P.names[k]} (first to hit 0)</span>`,
       '<span><span class="sw" style="border-color:var(--series-1)"></span>other candidates (ᾱᵣⱼ &lt; 0)</span>',
       `<span><span class="sw" style="border-color:var(--series-2)"></span>leaving ${P.names[lv]}: c̄ = t</span>`,
-      '<span><span class="sw" style="border-color:var(--text-secondary)"></span>ᾱᵣⱼ ≥ 0 (never blocks)</span>',
     ].join('');
   }
 
@@ -257,7 +256,7 @@
     // P5
     {
       const s0 = L.P5.steps[0].state, Bi = DS.Binv(s0);
-      $('sol-p5').innerHTML = `<p>From the optimal tableau, $A_B^{-1}$ (the slack columns, rows ordered as the basis $${s0.basis.map((j) => nmTex(s0.P.names[j])).join(',')}$) is $\\begin{pmatrix}${Bi.map((r) => r.map(TAB.t).join('&')).join('\\\\')}\\end{pmatrix}$, so $x_B = A_B^{-1}(32,34)^{\\mathsf T} = (${s0.T.slice(1).map((r) => TAB.t(r[s0.P.N])).join(',')})$. A negative entry means the basis is no longer primal feasible, but row 0 is unchanged and still $\\ge 0$, so dual simplex applies:</p>` +
+      $('sol-p5').innerHTML = `<p>From the optimal tableau, $A_B^{-1}$ (the slack columns, rows ordered as the basis $${s0.basis.map((j) => nmTex(s0.P.names[j])).join(',')}$) is $\\begin{pmatrix}${Bi.map((r) => r.map(TAB.t).join('&')).join('\\\\')}\\end{pmatrix}$, so $x_B = A_B^{-1}(32,34)^{\\mathsf T} = (${s0.T.slice(1).map((r) => TAB.t(r[s0.P.N])).join(',')})$. A negative entry means the basis is no longer primal feasible, but row $0$ is unchanged and still $\\ge 0$, so dual simplex applies:</p>` +
         seqHTML(L.P5, { firstTitle: 'Old optimal basis, new b' });
     }
     document.querySelectorAll('.solution').forEach(math);
@@ -407,7 +406,8 @@
   /* ------------------------------------------------------------ add-a-cut demo */
   const cut = { states: [], steps: [], idx: 0 };
   const cutPlot = new LPPlot($('cut-plot'), { onSelect: (i) => { cut.idx = i; renderCut(); } });
-  $('cut-legend').innerHTML = legendHTML('dual') + '<span><span class="sw dash" style="border-color:var(--text-primary);border-top-style:dotted"></span>added cut</span>';
+  $('cut-legend').innerHTML = legendHTML('dual', false) +
+    '<span><span class="sw dash" style="border-color:var(--text-primary);border-top-style:dotted"></span>added constraint</span>';
   const e2opt = last(L.E2_primal);
   const cutText = (c) => DS.consLabel(c, 'x');
   {
@@ -415,7 +415,7 @@
     $('cut-base-text').innerHTML = `E2 <span class="cite">T §6.2.1</span>: max 3x₁ + 5x₂ s.t. x₁ + 2x₂ ≤ 32, x₁ + x₂ ≤ 20, x ≥ 0. Optimum (${x.map(f).join(', ')}), value ${f(DS.zOrig(e2opt))}, solved by primal simplex.`;
   }
   DSX.CUTS.forEach((c) => {
-    const o = document.createElement('option'); o.value = c.id; o.textContent = `${cutText(c)} (${c.why})`;
+    const o = document.createElement('option'); o.value = c.id; o.textContent = cutText(c);
     $('cut-preset').appendChild(o);
   });
   const presetGeo = DSX.CUTS.map((c) => ({ g: c.rel === '>=' ? c.a : c.a.map((v) => -v), h: c.rel === '>=' ? c.b : -c.b }));
@@ -423,14 +423,14 @@
   $('cut-preset').addEventListener('change', (e) => { pendingCut = DSX.CUTS.find((c) => c.id === e.target.value); });
   $('cut-custom').addEventListener('click', () => {
     const c = { a: [parseFloat($('cut-a1').value), parseFloat($('cut-a2').value)], rel: $('cut-rel').value, b: parseFloat($('cut-b').value) };
-    if (![c.a[0], c.a[1], c.b].every(isFinite) || (c.a[0] === 0 && c.a[1] === 0)) { $('cut-stats').textContent = 'Custom cut: enter numbers, with at least one nonzero coefficient.'; return; }
-    pendingCut = c; $('cut-stats').textContent = `Custom cut ready: ${cutText(c)}. Press “Add cut”.`;
+    if (![c.a[0], c.a[1], c.b].every(isFinite) || (c.a[0] === 0 && c.a[1] === 0)) { $('cut-stats').textContent = 'Custom constraint: enter numbers, with at least one nonzero coefficient.'; return; }
+    pendingCut = c; $('cut-stats').textContent = `Custom constraint ready: ${cutText(c)}. Press “Add constraint”.`;
   });
 
   function cutReset() {
     cut.states = [e2opt]; cut.steps = [DS.dualStep(e2opt, 'most-negative')]; cut.idx = 0; cut.cuts = [];
     cutPlot.setExtent(e2opt.P.geo.concat(presetGeo), L.E2_primal.steps.map((s) => s.state));
-    $('cut-stats').textContent = 'Pick a cut and press “Add cut”. You can stack several cuts, as in a branch-and-bound dive.';
+    $('cut-stats').textContent = 'Select a constraint and add it to the original LP.';
     renderCut();
   }
   function renderCut() {
@@ -438,7 +438,7 @@
     cutPlot.render({ P: s.P, states: cut.states, idx: cut.idx, step: st, showCone: $('cut-cone').checked, kind: 'dual' });
     TAB.renderTableau($('cut-tab'), s, { step: st, kind: 'dual', caption: `Basis {${s.basis.map((j) => s.P.names[j]).join(', ')}}` });
     $('cut-narr').innerHTML = cut.states.length === 1 && cut.cuts.length === 0
-      ? '<p>This is the optimal tableau of the base LP. Add a cut that the current point violates: the new slack becomes basic with a negative value, while row 0 (and so dual feasibility) is untouched.</p>'
+      ? '<p>This is the optimal tableau of the base LP. Add a constraint that the current point violates: the new slack becomes basic with a negative value, while row $0$ (and so dual feasibility) is untouched.</p>'
       : (cut.idx === 0 && cut.cuts.length ? `<p>Added <b>${cutText(cut.cuts[cut.cuts.length - 1])}</b>; the new slack $${nmTex(s.P.names[s.P.N - 1])}$ is basic with value $${TAB.t(DS.xFull(s)[s.P.N - 1])}$.</p>` : '') + TAB.narrateDual(s, st, { rule: 'most-negative' });
     math($('cut-narr'));
     $('cut-status').innerHTML = DS.isPrimalFeasible(s) ? '<span class="badge good">✓ optimal</span>' :
@@ -461,7 +461,7 @@
       const cr = DS.runPrimal(DS.initialState(DS.standardize(sNew.P.lp)));
       cold = ` A cold start (primal simplex from the slack basis of the enlarged LP) needs ${cr.steps.length - 1} pivots.`;
     } else cold = ' A cold start would first need Phase I, because the slack basis of the enlarged LP is not primal feasible.';
-    $('cut-stats').textContent = `Warm start after this cut: ${warm} dual simplex pivot(s) to ${run.status === 'optimal' ? 'the new optimum, objective ' + DS.fmt(DS.zOrig(last(run))) : run.status === 'infeasible' ? 'a proof of infeasibility (prune this node)' : run.status}.` + cold;
+    $('cut-stats').textContent = `Warm start after adding this constraint: ${warm} dual simplex pivot(s) to ${run.status === 'optimal' ? 'the new optimum, objective ' + DS.fmt(DS.zOrig(last(run))) : run.status === 'infeasible' ? 'a proof of infeasibility (prune this node)' : run.status}.` + cold;
     renderCut();
   });
   $('cut-next').addEventListener('click', () => {
@@ -524,10 +524,10 @@
     math($('sbs-narr-p')); math($('sbs-narr-d'));
     $('sbs-back').disabled = i === 0; $('sbs-next').disabled = i === runP.steps.length - 1;
     $('sbs-status').textContent = `basis ${i} of ${runP.steps.length - 1}`;
-    const ok = (b) => (b ? '<span class="badge good">✓</span>' : '<span class="badge bad">✗</span>');
-    $('sbs-corr').innerHTML = '<h4>Correspondence, computed from the two runs</h4><table class="plain"><thead><tr><th>basis</th><th>primal basis (E2)</th><th>dual basis (D2)</th><th>complementary?</th><th>pivot on primal</th><th>pivot on dual</th><th>partners match?</th><th>dual tableau = −(primal tableau)ᵀ?</th></tr></thead><tbody>' +
-      correspondence().map((r) => `<tr${r.t === i ? ' style="background:var(--surface-2)"' : ''}><td>${r.t}</td><td>{${r.p[0].join(', ')}}</td><td>{${r.p[1].join(', ')}}</td><td>${ok(r.basisOK)}</td><td>${r.pv}</td><td>${r.dv}</td><td>${ok(r.pivOK)}</td><td>${ok(r.tabOK)}</td></tr>`).join('') +
-      '</tbody></table><p class="small muted">Pairs: x₁↔π₃, x₂↔π₄ (primal variables ↔ dual surplus), x₃↔π₁, x₄↔π₂ (primal slacks ↔ dual variables). The last column checks, for every primal basic row i and nonbasic column v: dual entry (row partner(v), column partner(i)) = −ᾱᵢᵥ, dual x_B = primal c̄, dual c̄ = primal x_B, and the corners are negatives of each other.</p>';
+    $('sbs-corr').innerHTML =
+      '<h4>Pivot correspondence</h4><table class="plain"><thead><tr><th>Iteration</th><th>Primal pivot</th><th>Dual pivot</th></tr></thead><tbody>' +
+      correspondence().map((r) => `<tr${r.t === i ? ' style="background:var(--surface-2)"' : ''}><td>${r.t}</td><td>${r.pv}</td><td>${r.dv}</td></tr>`).join('') +
+      '</tbody></table>';
   }
   $('sbs-next').addEventListener('click', () => { if (sbs.idx < runP.steps.length - 1) { sbs.idx++; renderSbs(); } });
   $('sbs-back').addEventListener('click', () => { if (sbs.idx > 0) { sbs.idx--; renderSbs(); } });

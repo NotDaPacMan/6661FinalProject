@@ -45,13 +45,13 @@ Extraction: `pdftotext -layout` worked for both. [N] came out cleanly. [T] lost 
 | Reduced costs | c^I = c − Aᵀy^I; optimal when **c^I ≤ 0** (max) | ρ_j (in Table 5.1) = c_j − c_𝔹ᵀB⁻¹A_{:,j}; optimal when **≥ 0** (min) |
 | Tableau layout | Row 0: [ −c_Iᵀx_I \| c^I₁ … c^I_n ]; rows: [ x_{i_ℓ} \| (A_I⁻¹A)_ℓ ]. **RHS column on the left.** Row 0 holds the reduced costs themselves. | Full tableau includes an objective variable x₀: Row 0: [ 1 \| −c (updated) \| obj ]; **RHS on the right.** Row 0 holds the **negatives** of the reduced costs for a min (e.g. −40, −50 in (6.1)); the corner is the objective value itself. |
 | DSM leaving row | any ℓ with x_{i_ℓ} < 0 ("pick one") | most negative basic variable (default), but any negative one is "perfectly legal" |
-| DSM ratio test | t* = min over p_j < 0 of c^I_j / p_j (both negative, so the ratio is ≥ 0) | min over pivot-row entries < 0 of \|row-0 entry\| / \|pivot-row entry\| ("40/4 vs 50/3") |
+| DSM ratio test | t* = min over p_j < 0 of c^I_j / p_j (both negative, so the ratio is ≥ 0) | min over pivot-row entries < 0 of \|row 0 entry\| / \|pivot-row entry\| ("40/4 vs 50/3") |
 | Pivot element sign | p_j < 0 | "pivot term must be strictly negative" |
 | Infeasibility test | all pivot-row entries ≥ 0, giving a dual improving ray λ(t)=λ+tA_I⁻ᵀe_ℓ | no negative entry in the pivot row, so the row is a contradictory equation; in the dual it is a ray of unboundedness |
 
 ### Notation chosen for the site
 
-**Minimization standard form (Tovey's form) with Nemirovski's row-0 sign convention:**
+**Minimization standard form (Tovey's form) with Nemirovski's row 0 sign convention:**
 
 - Primal (P): min cᵀx s.t. Ax = b, x ≥ 0. Dual (D): max bᵀy s.t. Aᵀy ≤ c (y free); dual slacks s = c − Aᵀy ≥ 0.
 - Basis index set **B**, nonbasic set **N**, basis matrix **A_B**; x_B = A_B⁻¹b; yᵀ = c_Bᵀ A_B⁻¹.
@@ -85,7 +85,7 @@ When a book example is reproduced, it is converted to this notation (e.g. Nemiro
 - **Leaving-row choice is free (p. 241):** he deliberately does not take the most negative row in the second iteration and finishes in 2 pivots instead of 3 (verified below).
 - **Degenerate optimum ⇒ multiple dual optima (p. 241).**
 - **Infeasibility (p. 242):** a row with nonnegative coefficients and negative RHS is a contradiction, and in the dual it is a ray of unboundedness.
-- **§6.2.1 side-by-side example (pp. 242–252):** max 3x₁+5x₂ s.t. x₁+2x₂ ≤ 32, x₁+x₂ ≤ 20. Primal simplex on the primal and dual simplex on the dual visit corresponding bases. He also gives the **cone picture**: at each basis, c is written as a combination of binding-constraint normals, and the basis is dual feasible iff the weights are ≥ 0 (Figs 6.4, 6.8). Warning: never pair x₁ with π₁; complementary pairs are (original variable, other side's slack).
+- **§6.2.1 side-by-side example (pp. 242–252):** max 3x₁+5x₂ s.t. x₁+2x₂ ≤ 32, x₁+x₂ ≤ 20. Primal simplex on the primal and dual simplex on the dual visit corresponding bases. He also gives the **cone picture**: at each basis, c is written as a combination of vectors orthogonal to the binding constraints, and the basis is dual feasible iff the weights are ≥ 0 (Figs 6.4, 6.8). Warning: never pair x₁ with π₁; complementary pairs are (original variable, other side's slack).
 - **Sensitivity (§7.2):** a one-paragraph-per-case recipe (changed b → dual; added constraint → dual; changed c / added variable → primal), and "warm start… typically reduces computational effort by an order of magnitude."
 - **Practice (§3.5, §6.6):** dual simplex is often faster; it is slow with many more columns than rows or heavy dual degeneracy. The tableau method is numerically unstable beyond ~25–30 rows, which is why real codes use revised simplex/LU.
 
@@ -96,7 +96,7 @@ When a book example is reproduced, it is converted to this notation (e.g. Nemiro
 | Issue | [N] | [T] | Resolution on the site |
 |---|---|---|---|
 | Max vs min standard form | max, optimal c̄ ≤ 0 | min, optimal c̄ ≥ 0 | Use **min** (matches the assignment's "nonnegative reduced costs"). Convert [N]'s examples. |
-| Row-0 sign | row 0 = c̄ | row 0 = −c̄ (because of x₀) | Use row 0 = c̄ (§2 above). |
+| Row 0 sign | row 0 = c̄ | row 0 = −c̄ (because of x₀) | Use row 0 = c̄ (§2 above). |
 | Which negative row leaves | any negative row ("pick one") | most negative by default, but any is legal | Default to **most negative** (assignment spec). The stepper also offers **"choose any negative row"**, and the Tovey example shows that his choice is shorter. |
 | Why the ratio test works | full proof via the dual ray y(t) | worked by example | Intuition from [T], then the full proof from [N] (rewritten for min form, no "clearly"). |
 | Adding a constraint | adds an **equality** row; needs a dual-ray step to build a dual feasible basis (§4.3.6.5) | adds an **inequality**; its slack simply becomes basic (§7.2), and footnote 3 notes solvers treat cuts as bound changes | The demo adds an inequality with a new basic slack ([T]'s approach, which is what branch-and-bound/cutting planes do). A note explains [N]'s equality-row variant. |

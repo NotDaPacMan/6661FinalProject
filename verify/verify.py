@@ -1,6 +1,6 @@
 """verify.py: check every number the site shows.
 
-1. Load verify/harness.html in headless Microsoft Edge. The page runs the site's own
+1. Load verify/harness.html in headless Chrome (or Edge). The page runs the site's own
    js/dualsimplex.js + js/examples.js and prints DSX.computeAll() as JSON.
 2. For every run (each example, cut, RHS change, practice problem):
    * rebuild the starting tableau FROM THE PROBLEM DATA with exact Fractions
@@ -19,6 +19,7 @@ import html
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -30,7 +31,14 @@ from scipy.optimize import linprog
 
 ROOT = Path(__file__).resolve().parent.parent
 TOL = 1e-7
-EDGE_CANDIDATES = [
+BROWSER_CANDIDATES = [
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    str(Path.home() / "Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
+    "google-chrome",
+    "google-chrome-stable",
+    "chrome",
+    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
     r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
 ]
@@ -56,13 +64,14 @@ def check(cond, msg):
 
 # ---------------------------------------------------------------- JS output
 def load_js_results():
-    edge = next((p for p in EDGE_CANDIDATES if os.path.exists(p)), None)
-    if edge is None:
-        sys.exit("Microsoft Edge not found")
+    candidates = [os.environ["CHROME_PATH"]] if os.environ.get("CHROME_PATH") else BROWSER_CANDIDATES
+    browser = next(filter(None, map(shutil.which, candidates)), None)
+    if browser is None:
+        sys.exit("Browser executable not found. Set CHROME_PATH to the Chrome executable.")
     url = (ROOT / "verify" / "harness.html").as_uri()
     with tempfile.TemporaryDirectory() as prof:
         out = subprocess.run(
-            [edge, "--headless=new", "--disable-gpu", "--no-first-run",
+            [browser, "--headless=new", "--disable-gpu", "--no-first-run",
              f"--user-data-dir={prof}", "--allow-file-access-from-files",
              "--virtual-time-budget=5000", "--dump-dom", url],
             capture_output=True, text=True, encoding="utf-8", timeout=120)
@@ -283,7 +292,7 @@ def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     R = load_js_results()
-    log(f"Loaded {len(R['runs'])} runs from the site's JS solver (headless Edge).\n")
+    log(f"Loaded {len(R['runs'])} runs from the site's JS solver in a headless browser.\n")
     for key, run in R["runs"].items():
         log(f"[{key}] kind={run['kind']} status={run['status']}")
         py = compare_run(key, run)

@@ -53,6 +53,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 16px; }
 body {
   margin: 0; background: var(--bg); color: var(--text-primary);
   font: 16.5px/1.62 "Charter", "Iowan Old Style", "Georgia", serif;
+  font-variant-numeric: lining-nums; /* Georgia's default old-style zero looks like the letter o */
 }
 h1, h2, h3, h4, .ui, button, select, input, table.tab, .sidebar, .badge, .legend, figcaption, .note-label {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -187,7 +188,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 
 /* ---------- Tableau --------------------------------------------------------- */
 .tab-wrap { overflow-x: auto; }
-table.tab { border-collapse: separate; border-spacing: 0; font-size: .86rem; font-variant-numeric: tabular-nums; margin: 4px 0; }
+table.tab { border-collapse: separate; border-spacing: 0; font-size: .86rem; font-variant-numeric: lining-nums tabular-nums; margin: 4px 0; }
 table.tab th, table.tab td { padding: 4px 9px; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
 table.tab th { color: var(--text-secondary); font-weight: 600; border-bottom: 1.5px solid var(--border); }
 table.tab td.lbl, table.tab th.lbl { text-align: left; color: var(--text-secondary); font-weight: 600; border-right: 1.5px solid var(--border); }

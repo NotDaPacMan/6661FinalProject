@@ -19,7 +19,7 @@
   <ol id="toc">
     <li><a href="#notation">Notation &amp; sources</a></li>
     <li><a href="#s1">1. Why dual simplex?</a></li>
-    <li class="sub"><a href="#cut-demo">Add-a-cut demo</a></li>
+    <li class="sub"><a href="#cut-demo">Add-a-constraint demo</a></li>
     <li><a href="#s2">2. Primal vs. dual feasibility</a></li>
     <li><a href="#s3">3. The algorithm</a></li>
     <li class="sub"><a href="#s3-proof">Why the ratio test works</a></li>
@@ -32,7 +32,7 @@
     <li><a href="#s8">8. Degeneracy &amp; cycling</a></li>
     <li><a href="#s9">9. Primal vs. dual: when to use which</a></li>
     <li><a href="#s10">10. Practice problems</a></li>
-    <li><a href="#refs">References &amp; verification</a></li>
+    <li><a href="#refs">References</a></li>
   </ol>
   <div class="controls" style="margin-top:16px">
     <label>Numbers
@@ -50,7 +50,9 @@
 
 <header>
   <h1>The Dual Simplex Method</h1>
-  <p class="muted">Each section goes in the same order: <b>intuition → picture → formal statement → worked example</b>. Every number on this page (tableaux, ratios, iterates, optima) is computed live by the page's own solver (<code>js/dualsimplex.js</code>). That solver is checked against <code>scipy.optimize.linprog</code> and an independent exact-arithmetic implementation by <code>verify/verify.py</code>.</p>
+  <p class="muted">An interactive guide to the dual simplex method,
+connecting its algebraic operations to their geometric interpretations
+through visual demonstrations and worked examples.</p>
 </header>
 
 <!-- ===================================================================== -->
@@ -62,11 +64,16 @@
 $$\text{(P)}\quad \min_x\ c^{\mathsf T}x \ \text{ s.t. } Ax=b,\ x\ge 0, \qquad\qquad \text{(D)}\quad \max_y\ b^{\mathsf T}y \ \text{ s.t. } A^{\mathsf T}y\le c,$$
 <p>with $A\in\mathbb R^{m\times n}$ of rank $m$. A <b>basis</b> is an index set $B$ of $m$ columns with $A_B$ invertible; $N$ is the rest. For a basis:</p>
 $$x_B = A_B^{-1}b,\quad x_N = 0,\qquad y^{\mathsf T} = c_B^{\mathsf T}A_B^{-1},\qquad \bar c = c - A^{\mathsf T}y\ \ (\bar c_B = 0),\qquad \bar\alpha = A_B^{-1}A .$$
-<p>The <b>tableau</b> stores $\bar c$ in row 0 and $-z = -c_B^{\mathsf T}x_B$ in its corner. Row $i$ stores $\bar\alpha_{i\cdot}$ and $x_{B(i)}$:</p>
-$$\begin{array}{c|c} \bar c^{\mathsf T} & -z \\ \hline \bar\alpha = A_B^{-1}A & x_B = A_B^{-1}b \end{array}$$
-<p class="small">An inequality $a^{\mathsf T}x\ge\beta$ is multiplied by $-1$ before its slack is added, so all slack columns form an identity and the slack basis has $A_B = I$. A max problem is solved as $\min(-c)^{\mathsf T}x$; tableaux then show the min-form objective, and the narration also reports the max-form value.</p>
+<p>The <b>tableau</b> has $m+1$ rows. The top row, which comes from the objective function, is called <b>row $0$</b>. It stores the reduced costs $\bar c$, with $-z = -c_B^{\mathsf T}x_B$ in its right-hand corner. Rows $1,\dots,m$ are the constraint rows: row $i$ stores $\bar\alpha_{i\cdot}$ and $x_{B(i)}$.</p>
+$$\begin{array}{r|c|c} \text{row } 0 & \bar c^{\mathsf T} & -z \\ \hline \text{rows } 1,\dots,m & \bar\alpha = A_B^{-1}A & x_B = A_B^{-1}b \end{array}$$
+<p>Statements such as "row $0$ is $\ge 0$" or "row $0$ is unchanged" refer to the reduced costs only. The corner entry $-z$ is always mentioned separately.</p>
+
+<p>Throughout this guide, maximization problems are converted
+to minimization problems by negating the objective coefficients.
+All tableaux follow the minimization convention.</p>
+
 </div>
-<p><b>Sources.</b> <span class="cite">N</span> A. Nemirovski, <em>Introduction to Linear Optimization</em> (World Scientific). <span class="cite">T</span> C. A. Tovey, <em>Linear Optimization and Duality: A Modern Exposition</em> (CRC Press). Text below is paraphrased; citations give the section. Notation map: Nemirovski writes the basis as $I$ and uses max form (optimal reduced costs $\le 0$, so his tableau signs flip relative to ours). Tovey writes $\mathbb B,\mathbb N$, uses $\pi$ for duals, and keeps an objective variable $x_0$ whose row holds $-\bar c$. See <code>notes/sources.md</code> for the full comparison.</p>
+<p><b>Sources.</b> <span class="cite">N</span> A. Nemirovski, <em>Introduction to Linear Optimization</em> (World Scientific). <span class="cite">T</span> C. A. Tovey, <em>Linear Optimization and Duality: A Modern Exposition</em> (CRC Press).</p>
 </section>
 
 <!-- ===================================================================== -->
@@ -74,16 +81,22 @@ $$\begin{array}{c|c} \bar c^{\mathsf T} & -z \\ \hline \bar\alpha = A_B^{-1}A & 
 <h2>1. Why dual simplex?</h2>
 
 <span class="step-label">Intuition</span>
-<p>You have already solved an LP. Now the problem changes a little: integer programming adds a cutting plane, branch-and-bound adds a bound like $x_2\le 10$, or a right-hand side $b_i$ changes. The old optimal basis is still <em>dual feasible</em>, because the reduced costs did not change, so the optimality certificate still points the right way. What breaks is <em>primal</em> feasibility: the old optimal point violates the new constraint. The dual simplex method is built for exactly this situation. It keeps $\bar c\ge 0$ throughout and repairs primal feasibility one pivot at a time, usually in a handful of pivots instead of a cold start. <span class="cite">T §6.2</span> <span class="cite">T §7.2</span> <span class="cite">N §4.3.6</span></p>
-<p>Tovey points out that in practice dual simplex is used more often than primal simplex. One reason is this warm-start scenario. The other is that it is usually faster even from scratch, for reasons nobody has fully explained. <span class="cite">T §6.2</span></p>
+<p>Suppose we have already solved an LP and subsequently modify its constraints. 
+For example, we may add a cutting plane in integer programming, introduce a bound
+such as $x_2\le 10$ in branch-and-bound, or change a right-hand side $b_i$.
+These modifications preserve dual feasibility of the existing basis (extended
+if necessary) but may violate primal feasibility.
+The dual simplex method is particularly useful in these situations, as it
+maintains dual feasibility ($\bar c\ge 0$) while working toward restoring
+primal feasibility, without having to solve the modified LP from scratch. <span class="cite">T §6.2</span> <span class="cite">T §7.2</span> <span class="cite">N §4.3.6</span></p>
 
-<span class="step-label">Picture: the add-a-cut demo</span>
+<span class="step-label">Picture: adding a constraint demo</span>
 <div class="lab wide" id="cut-demo">
   <div class="controls">
     <b class="ui">Base LP</b>&nbsp;<span id="cut-base-text"></span>
   </div>
   <div class="controls">
-    <label>Cut
+    <label>Constraint
       <select id="cut-preset" aria-label="Preset cut"></select>
     </label>
     <span class="ui small">or custom:</span>
@@ -94,11 +107,11 @@ $$\begin{array}{c|c} \bar c^{\mathsf T} & -z \\ \hline \bar\alpha = A_B^{-1}A & 
     <button id="cut-custom" type="button">Use custom</button>
   </div>
   <div class="controls">
-    <button id="cut-add" class="primary" type="button">Add cut</button>
+    <button id="cut-add" class="primary" type="button">Add constraint</button>
     <button id="cut-back" type="button">◀ Back</button>
     <button id="cut-next" type="button">Next pivot ▶</button>
     <button id="cut-reset" type="button">Reset to LP optimum</button>
-    <label><input type="checkbox" id="cut-cone"> show cone</label>
+    <label style="display:none"><input type="checkbox" id="cut-cone"> show cone</label>
     <span id="cut-status"></span>
   </div>
   <div class="lab-grid">
@@ -113,15 +126,20 @@ $$\begin{array}{c|c} \bar c^{\mathsf T} & -z \\ \hline \bar\alpha = A_B^{-1}A & 
   </div>
   <p class="small muted" id="cut-stats"></p>
 </div>
-<p class="small">How the cut enters the tableau <span class="cite">T §7.2</span>: append the row $a^{\mathsf T}x + s = \beta$ (multiplied by $-1$ for $\ge$) with its slack $s$ basic. Then subtract multiples of the rows of the basic variables, so the new row is written in terms of nonbasic variables only. Row 0 is unchanged, so the basis is still dual feasible. The new slack equals $\beta - a^{\mathsf T}x^*$, which is negative exactly when the old optimum violates the cut. Nemirovski treats the related case of a new <em>equality</em> row, which needs one extra step to build a dual feasible basis <span class="cite">N §4.3.6.5</span>. Tovey notes that solvers usually implement branching cuts as <em>bound changes</em> in the bounded-variable simplex, which adds no row at all <span class="cite">T §6.2, footnote</span>.</p>
+<p>Adding a constraint introduces a new basic slack variable.
+If the previous optimal solution violates the new constraint,
+this slack variable is negative. The extended basis remains
+dual feasible but is no longer primal feasible, making dual
+simplex a natural choice for reoptimization.
+<span class="cite">T §7.2</span></p>
 
 <span class="step-label">Formal statement</span>
 <div class="box theorem">
-<span class="note-label">Which changes keep which half of optimality</span> <span class="cite">N §4.3.6</span> <span class="cite">T §7.2</span>
+<span class="note-label">Feasibility under LP modifications</span> <span class="cite">N §4.3.6</span> <span class="cite">T §7.2</span>
 <p>An optimal basis $B$ satisfies $A_B^{-1}b\ge 0$ (primal feasibility) and $c - A^{\mathsf T}A_B^{-\mathsf T}c_B\ge 0$ (dual feasibility). Therefore:</p>
 <ul>
 <li><b>Change $b$:</b> $\bar c$ does not involve $b$, so $B$ stays dual feasible; if $A_B^{-1}b_{\text{new}}\not\ge 0$, run <b>dual</b> simplex.</li>
-<li><b>Add a constraint:</b> $B\cup\{s_{\text{new}}\}$ is dual feasible (new column has $\bar c = 0$); if $s_{\text{new}}<0$, run <b>dual</b> simplex.</li>
+<li><b>Add an inequality constraint:</b> $B\cup\{s_{\text{new}}\}$ is dual feasible (new column has $\bar c = 0$); if $s_{\text{new}}<0$, run <b>dual</b> simplex.</li>
 <li><b>Change $c$ or add a variable:</b> $x_B$ does not involve $c$, so $B$ stays primal feasible; if some $\bar c_j<0$, run <b>primal</b> simplex.</li>
 </ul>
 </div>
@@ -138,17 +156,31 @@ $$\begin{array}{c|c} \bar c^{\mathsf T} & -z \\ \hline \bar\alpha = A_B^{-1}A & 
 <span class="step-label">Intuition</span>
 <p>A basis gives you two things at once: a primal point $x$ (by solving for $x_B$) and a dual point $y$ (by solving $A_B^{\mathsf T}y = c_B$). These two points always satisfy complementary slackness, and they always have the <em>same</em> objective value. If both happen to be feasible, weak duality says both are optimal. The two simplex methods differ only in which of the two feasibilities they keep and which one they work toward. <span class="cite">N §4.2.2</span> <span class="cite">T §6</span></p>
 <ul>
-<li><b>Primal feasible</b> ⇔ the RHS column of the tableau is $\ge 0$. Geometrically, the point is <em>inside</em> the feasible region.</li>
-<li><b>Dual feasible</b> ⇔ row 0 of the tableau is $\ge 0$. Geometrically, the point is optimal for the problem that keeps <em>only the constraints binding at it</em>. In other words, $c$ lies in the cone spanned by the normals of the binding constraints. Such a point is "too good to be true" (Tovey calls it <em>superoptimal</em>) when it lies outside the region. <span class="cite">T §6.2.1</span></li>
+<li><b>Primal feasible</b> ⇔ the RHS entries of the constraint
+rows are $\ge 0$. Geometrically, the point lies in the
+feasible region.</li>
+<li><b>Dual feasible</b> ⇔ the reduced costs $\bar c$ in row $0$
+are $\ge 0$. Geometrically, the point is optimal for the problem
+that keeps only the binding constraints associated with the
+nonbasic variables. In other words, $c$ lies in the cone spanned
+by the vectors orthogonal to these constraints. (For a constraint
+$g^{\mathsf T}x\ge h$, we take the vector $g$: it is orthogonal to the
+boundary $g^{\mathsf T}x = h$ and points into the feasible side.) <span class="cite">T §6.2.1</span></li>
 </ul>
 
 <span class="step-label">Picture</span>
 <figure>
   <div class="sbs">
-    <div><div id="fig-s2a"></div></div>
-    <div><div id="fig-s2b"></div></div>
+    <div>
+      <h4 style="text-align:center">Primal infeasible, dual feasible</h4>
+      <div id="fig-s2a"></div>
+    </div>
+    <div>
+      <h4 style="text-align:center">Primal feasible, dual feasible</h4>
+      <div id="fig-s2b"></div>
+    </div>
   </div>
-  <figcaption id="fig-s2-cap">Left: a basic solution of E1 (red: primal infeasible) at which $c$ lies inside the shaded cone of binding-constraint normals, so the basis is dual feasible. Right: the optimal basis, which is both primal and dual feasible. The multipliers printed on the normals are exactly the row-0 entries $\bar c_j$.</figcaption>
+  <figcaption id="fig-s2-cap">Left: a basic solution of E1 (red: primal infeasible) at which $c$ lies inside the shaded cone spanned by the vectors orthogonal to the binding constraints, so the basis is dual feasible. Right: the optimal basis, which is both primal and dual feasible. The multipliers printed on these vectors are exactly the entries $\bar c_j$ of row 0.</figcaption>
 </figure>
 
 <span class="step-label">Formal statement</span>
@@ -167,17 +199,29 @@ $$\begin{array}{c|c} \bar c^{\mathsf T} & -z \\ \hline \bar\alpha = A_B^{-1}A & 
 </div>
 <div class="box theorem">
 <span class="note-label">Proposition 2.2 (row 0 = cone multipliers)</span> <span class="cite">T §5.1</span> <span class="cite">T §6.2.1</span>
-<p>Write every variable as a half-plane in the original space: $x_k\ge 0$ has normal $g = e_k$; the slack of constraint $i$ is $\ge 0$ exactly when $g_i^{\mathsf T}x \ge h_i$ (inward normal $g_i$). Then for every basis, with $c_x$ the original cost vector,</p>
+<p>Write the nonnegativity of every variable as a half-space $g^{\mathsf T}x\ge h$ in the original space, where $g$ is orthogonal to the boundary and points inward: $x_k\ge 0$ has $g = e_k$, and the slack of constraint $i$ is $\ge 0$ exactly when $g_i^{\mathsf T}x \ge h_i$. Then for every basis, with $c_x$ the original cost vector,</p>
 $$c_x = \sum_{j\in N}\bar c_j\, g_j .$$
-<p>So the basis is dual feasible iff $c_x$ is a nonnegative combination of the normals of the constraints that are binding at the basic point. That holds iff the point minimizes $c_x^{\mathsf T}x$ subject to those binding constraints alone.</p>
+<p>So the basis is dual feasible iff $c_x$ is a nonnegative
+combination of the vectors orthogonal to the binding constraints associated
+with the nonbasic variables. That holds iff the point minimizes
+$c_x^{\mathsf T}x$ subject to those constraints alone.</p>
 </div>
 <div class="box proof">
 <span class="note-label">Proof</span>
-<p>Split columns of $A$ into the original variables and the slacks. With our sign convention, row $i$ of $A$ restricted to the original variables is $-g_i^{\mathsf T}$, and the slack columns form $I$. From $\bar c = c - A^{\mathsf T}y$: on a slack column, $\bar c_{s_i} = 0 - y_i$; on the original variables, $\bar c_x = c_x - \sum_i y_i(-g_i) = c_x - \sum_i \bar c_{s_i}g_i$. Rearranging gives $c_x = \sum_k \bar c_{x_k}e_k + \sum_i \bar c_{s_i}g_i$. Basic variables have $\bar c_j = 0$, so only nonbasic (binding) constraints contribute. For the last claim: if $c_x = \sum_{j\in N}u_j g_j$ with $u\ge0$, then for any $x$ satisfying the binding constraints, $c_x^{\mathsf T}x = \sum u_j g_j^{\mathsf T}x \ge \sum u_j h_j = c_x^{\mathsf T}\bar x$. <span class="qed">∎</span></p>
+<p>Split columns of $A$ into the original variables and the slacks. 
+  With our sign convention, row $i$ of $A$ restricted to the original variables is $-g_i^{\mathsf T}$, and the slack columns form $I$. 
+  From $\bar c = c - A^{\mathsf T}y$: on a slack column, $\bar c_{s_i} = 0 - y_i$; on the original variables, $\bar c_x = c_x - \sum_i y_i(-g_i) = c_x - \sum_i \bar c_{s_i}g_i$. 
+  Rearranging gives $c_x = \sum_k \bar c_{x_k}e_k + \sum_i \bar c_{s_i}g_i$. 
+  Basic variables have $\bar c_j = 0$, so only nonbasic (binding) constraints contribute. 
+  Since the vectors $g_j$ associated with the nonbasic variables are linearly independent, their coefficients in the representation of $c_x$ are unique. Thus, $c_x$ is a nonnegative combination of these vectors if and only if
+  $\bar c_j\ge 0$ for all $j\in N$. For the last claim: if $c_x = \sum_{j\in N}u_j g_j$ with $u\ge0$, then for any $x$ satisfying the binding constraints, $c_x^{\mathsf T}x = \sum u_j g_j^{\mathsf T}x \ge \sum u_j h_j = c_x^{\mathsf T}\bar x$. 
+  Conversely, if $\bar x$ minimizes $c_x^{\mathsf T}x$ subject to these
+  constraints alone, LP duality implies that there exist nonnegative
+  multipliers $u_j$ satisfying $c_x=\sum_{j\in N}u_jg_j$.<span class="qed">∎</span></p>
 </div>
 
 <span class="step-label">Worked example</span>
-<p>E1 <span class="cite">T §6.2</span>: $\min 40x_1+50x_2$ s.t. $x_1+2x_2\ge 60$, $-3x_1+5x_2\ge 15$, $4x_1+3x_2\ge 90$, $x\ge 0$. Its slack basis $\{x_3,x_4,x_5\}$ has row 0 $=(<span data-num="E1.row0"></span>)\ge 0$, so it is dual feasible. But $x_B = (<span data-num="E1.xB0"></span>)$, so the origin violates all three constraints. Proposition 2.2 at the origin reads $c = <span data-num="E1.cb1"></span>\,e_1 + <span data-num="E1.cb2"></span>\,e_2$: positive multipliers on the normals of $x_1\ge 0$ and $x_2\ge 0$. That is why the origin minimizes $c^{\mathsf T}x$ over the quadrant, and why it is "too good". The initial tableau:</p>
+<p>E1 <span class="cite">T §6.2</span>: $\min 40x_1+50x_2$ s.t. $x_1+2x_2\ge 60$, $-3x_1+5x_2\ge 15$, $4x_1+3x_2\ge 90$, $x\ge 0$. Its slack basis $\{x_3,x_4,x_5\}$ has row $0$ $=(<span data-num="E1.row0"></span>)\ge 0$, so it is dual feasible. But $x_B = (<span data-num="E1.xB0"></span>)$, so the origin violates all three constraints. Proposition 2.2 at the origin reads $c = <span data-num="E1.cb1"></span>\,e_1 + <span data-num="E1.cb2"></span>\,e_2$: positive multipliers on $e_1$ and $e_2$, the vectors orthogonal to the constraints $x_1\ge 0$ and $x_2\ge 0$. That is why the origin minimizes $c^{\mathsf T}x$ over the quadrant, and why it is "too good". The initial tableau:</p>
 <div id="tab-s2"></div>
 </section>
 
@@ -191,7 +235,7 @@ $$c_x = \sum_{j\in N}\bar c_j\, g_j .$$
 <li><b>Leaving variable first.</b> Pick a basic variable that is negative (by default the most negative one). Its row is the pivot row. That variable will leave the basis at value 0, so its constraint becomes binding: we jump onto the violated constraint.</li>
 <li><b>Entering variable second,</b> by a ratio test along the pivot row. Among the columns with a <em>negative</em> entry $\bar\alpha_{rj}<0$, choose the one minimizing $\bar c_j/|\bar\alpha_{rj}|$. A negative pivot element makes the new RHS $x_{B(r)}/\bar\alpha_{rk}$ positive. The minimum ratio is the most we can move without any reduced cost going negative.</li>
 </ol>
-<p>Tovey shows why taking the minimum matters. In E1's first step, letting $x_2$ in (the larger ratio) would make $\bar c_1 = <span data-num="E1.wrong"></span> < 0$, while letting $x_1$ in keeps every $\bar c_j\ge 0$ <span class="cite">T §6.2</span>. Tovey's row 0 holds $-\bar c$, so he reports the same number with the opposite sign.</p>
+<p>Tovey shows why taking the minimum matters. In E1's first step, letting $x_2$ in (the larger ratio) would make $\bar c_1 = <span data-num="E1.wrong"></span> < 0$, while letting $x_1$ in keeps every $\bar c_j\ge 0$ <span class="cite">T §6.2</span>. Tovey's row $0$ holds $-\bar c$, so he reports the same number with the opposite sign.</p>
 
 <span class="step-label">Picture</span>
 <div class="sbs">
@@ -217,7 +261,7 @@ $$c_x = \sum_{j\in N}\bar c_j\, g_j .$$
 <li>Choose a row $r$ with $x_{B(r)}<0$ (default: most negative, ties broken by smallest variable index).</li>
 <li>If $\bar\alpha_{rj}\ge 0$ for all $j$: <b>stop, (P) infeasible</b> (Section 4).</li>
 <li>Choose $k\in\arg\min\{\bar c_j/|\bar\alpha_{rj}| : \bar\alpha_{rj}<0\}$ (ties broken by smallest index).</li>
-<li>Pivot on $\bar\alpha_{rk}$: divide row $r$ by $\bar\alpha_{rk}$, then subtract multiples of it from every other row, including row 0, to zero out column $k$. Set $B\leftarrow B\setminus\{B(r)\}\cup\{k\}$ and go to 1.</li>
+<li>Pivot on $\bar\alpha_{rk}$: divide row $r$ by $\bar\alpha_{rk}$, then subtract multiples of it from every other row, including row $0$, to zero out column $k$. Set $B\leftarrow B\setminus\{B(r)\}\cup\{k\}$ and go to 1.</li>
 </ol>
 </div>
 
@@ -228,7 +272,7 @@ $$c_x = \sum_{j\in N}\bar c_j\, g_j .$$
 <li>$B' = B\setminus\{B(r)\}\cup\{k\}$ is a basis;</li>
 <li>its reduced costs are $\bar c' = \bar c + t^*\,\bar\alpha_{r\cdot}$, and $\bar c'\ge 0$;</li>
 <li>the dual objective changes by $b^{\mathsf T}y' - b^{\mathsf T}y = t^*\,|x_{B(r)}| \ge 0$, strictly if $t^*>0$;</li>
-<li>row 0 of the pivoted tableau is exactly $\bar c'$ (so the tableau pivot is the same as this dual move).</li>
+<li>row $0$ of the pivoted tableau is exactly $\bar c'$ (so the tableau pivot is the same as this dual move).</li>
 </ol>
 </div>
 <div class="box proof">
@@ -245,7 +289,7 @@ $$c_x = \sum_{j\in N}\bar c_j\, g_j .$$
 <p><b>Objective.</b> $b^{\mathsf T}y(t) = b^{\mathsf T}y - t\,w^{\mathsf T}b = b^{\mathsf T}y - t\,x_{B(r)} = b^{\mathsf T}y + t\,|x_{B(r)}|$, which gives (c).</p>
 <p><b>(a) $B'$ is a basis.</b> Column $k$ satisfies $A_k = A_B\bar\alpha_{\cdot k}$, i.e. $A_k = \sum_{i}\bar\alpha_{ik}A_{B(i)}$, and the coefficient on $A_{B(r)}$ is $\bar\alpha_{rk}\neq 0$ ($\bar\alpha_{rk}<0$). If the columns of $B'$ were dependent, a nontrivial combination of $A_k$ and $\{A_{B(i)}\}_{i\neq r}$ would vanish. That combination must use $A_k$ (the other columns are independent). Substituting the expression for $A_k$ gives a nontrivial combination of the columns of $A_B$ with coefficient (a nonzero multiple of) $\bar\alpha_{rk}\neq0$ on $A_{B(r)}$, contradicting the independence of the columns of $A_B$.</p>
 <p><b>(b) $y(t^*)$ is the dual basic solution of $B'$.</b> From the case analysis, $\bar c_j(t^*) = 0$ for all $j\in B\setminus\{B(r)\}$ and for $j = k$, i.e. for all $j\in B'$. That says $A_{B'}^{\mathsf T}y(t^*) = c_{B'}$. Since $A_{B'}$ is invertible (by (a)), this system has the unique solution $A_{B'}^{-\mathsf T}c_{B'}$, which is the dual basic solution $y'$ of $B'$. Hence $\bar c' = \bar c(t^*) = \bar c + t^*\bar\alpha_{r\cdot}\ge 0$.</p>
-<p><b>(d) The tableau pivot computes the same thing.</b> The pivot replaces row 0 by $\bar c - (\bar c_k/\bar\alpha_{rk})\,\bar\alpha_{r\cdot}$. Since $\bar\alpha_{rk}<0$, $-\bar c_k/\bar\alpha_{rk} = \bar c_k/|\bar\alpha_{rk}| = t^*$, so the new row 0 is $\bar c + t^*\bar\alpha_{r\cdot} = \bar c'$. The corner entry becomes $-z - t^* x_{B(r)}$, i.e. $z$ grows by $t^*|x_{B(r)}|$, matching (c). The new value of the entering variable is $x_{B(r)}/\bar\alpha_{rk}$, a negative number divided by a negative number, hence $>0$. <span class="qed">∎</span></p>
+<p><b>(d) The tableau pivot computes the same thing.</b> The pivot replaces row $0$ by $\bar c - (\bar c_k/\bar\alpha_{rk})\,\bar\alpha_{r\cdot}$. Since $\bar\alpha_{rk}<0$, $-\bar c_k/\bar\alpha_{rk} = \bar c_k/|\bar\alpha_{rk}| = t^*$, so the new row $0$ is $\bar c + t^*\bar\alpha_{r\cdot} = \bar c'$. The corner entry becomes $-z - t^* x_{B(r)}$, i.e. $z$ grows by $t^*|x_{B(r)}|$, matching (c). The new value of the entering variable is $x_{B(r)}/\bar\alpha_{rk}$, a negative number divided by a negative number, hence $>0$. <span class="qed">∎</span></p>
 </div>
 <p class="small"><b>What can go wrong if you skip the minimum.</b> If $k$ were not a minimizer, some $j\in J^-$ would have $\bar c_j/|\bar\alpha_{rj}| < t_k$, and the same formula gives $\bar c'_j = \bar c_j + t_k\bar\alpha_{rj} < 0$, so dual feasibility would be lost. Tovey computes this explicitly for E1 ($\bar c_1$ would become negative) <span class="cite">T §6.2</span>.</p>
 
@@ -287,7 +331,12 @@ $$\underbrace{x_{B(r)}}_{\ge 0} \;+\; \sum_{j\in N}\underbrace{\bar\alpha_{rj}}_
 <h2>5. Dual simplex = primal simplex run on the dual</h2>
 
 <span class="step-label">Intuition</span>
-<p>Conceptually, the dual simplex method <em>is</em> the primal simplex method applied to (D): it moves between basic feasible solutions of the dual, each time improving the dual objective. The two bases correspond by complementary slackness. Each primal variable is paired with the dual slack of its column, and each primal slack is paired with the dual variable of its row. Never pair $x_1$ with $\pi_1$ <span class="cite">T §6.2.1</span>. The arithmetic differs, though. Nemirovski explains why it is still worth stating the method separately: the primal feasible set is described by equations and the dual's by a parametrization, and an algorithm sees only those algebraic descriptions <span class="cite">N §4.3.5</span> <span class="cite">T §6.2</span>.</p>
+<p>Conceptually, the dual simplex method <em>is</em> the primal simplex method applied to (D): 
+  it moves between basic feasible solutions of the dual without worsening the dual objective. 
+  The two bases correspond by complementary slackness. Each primal variable is paired with the 
+  corresponding dual slack variable, and each primal slack variable is paired with the corresponding 
+  dual variable. Although the two methods are conceptually equivalent, their tableau representations 
+  and computations differ.</p>
 
 <span class="step-label">Picture: the same pivots, side by side</span>
 <div class="lab wide" id="sbs-demo">
@@ -320,13 +369,9 @@ $$\underbrace{x_{B(r)}}_{\ge 0} \;+\; \sum_{j\in N}\underbrace{\bar\alpha_{rj}}_
 <ul>
 <li>(P)'s basis is primal feasible ⇔ the complementary basis of (D) is dual feasible, and vice versa.</li>
 <li>A primal simplex pivot on (P) in which $u$ enters and $v$ leaves corresponds to a dual simplex pivot on (D) in which partner($u$) <b>leaves</b> and partner($v$) <b>enters</b>, provided both methods use corresponding rules: "most negative reduced cost" in (P) is "most negative basic variable" in (D), and the ratio tests compare the same numbers.</li>
-<li>The nonbasic part of the (D) tableau is the <b>negative transpose</b> of the nonbasic part of the (P) tableau.</li>
+<li>The nonbasic constraint coefficient block of the (D) tableau is the <b>negative transpose</b> of the nonbasic constraint coefficient block of the (P) tableau.</li>
 </ul>
 </div>
-<p class="small">Tovey asks (Problem 23) why the computations are not identical even though the bases match. The tableaux have different shapes ($m\times n$ vs. $n\times m$ blocks) and store different redundant identity columns, and a real implementation factorizes $A_B$ versus $A_B^{\mathsf T}$. The table under the demo checks the negative-transpose relation entry by entry for every pivot.</p>
-
-<span class="step-label">Worked example</span>
-<p>Use the Next button above to step through it. All entries are computed. The correspondence table is computed from the two runs and reports whether the pairing holds at every step.</p>
 </section>
 
 <!-- ===================================================================== -->
@@ -334,8 +379,23 @@ $$\underbrace{x_{B(r)}}_{\ge 0} \;+\; \sum_{j\in N}\underbrace{\bar\alpha_{rj}}_
 <h2>6. Geometric view</h2>
 
 <span class="step-label">Intuition</span>
-<p>In the $x$-plane, a basis is a point where two constraints are binding. Primal simplex walks along edges of the feasible region, from vertex to better vertex, always inside. Dual simplex walks through <em>infeasible</em> intersection points <em>outside</em> the region. Each one is optimal for the constraints binding there (the cone condition of Section 2). Each pivot jumps onto a violated constraint. The primal objective at these points can only go <b>up</b> (worse, for a minimization), because every point visited is a lower bound that is too good to be true. Since $c^{\mathsf T}\bar x = b^{\mathsf T}\bar y$ at every basis, that same number is the <b>dual</b> objective, and it improves monotonically (Theorem 3.1c). The iteration ends when the point lands in the region, where the lower bound meets a feasible point. <span class="cite">T §6.2</span> <span class="cite">T §6.2.1</span> <span class="cite">N §4.3.5</span></p>
-
+<p>In the $x$-plane, a basis corresponds to a point where two
+linearly independent constraints are binding. 
+Primal simplex
+moves between feasible basic solutions while dual simplex
+moves through potentially infeasible basic solutions while
+maintaining dual feasibility. Each dual simplex pivot makes
+a violated constraint binding. For a minimization problem,
+the objective values of the basic solutions visited by dual
+simplex form a nondecreasing sequence of lower bounds on the
+optimal value. Since $c^{\mathsf T}\bar x=b^{\mathsf T}\bar y$
+at every basis, this also represents improvement or no change
+in the dual objective. Once primal feasibility is attained,
+the basic solution is optimal. Alternatively, the algorithm
+may terminate by detecting primal infeasibility.
+<span class="cite">T §6.2</span>
+<span class="cite">T §6.2.1</span>
+<span class="cite">N §4.3.5</span></p>
 <span class="step-label">Picture: interactive lab</span>
 <div class="lab wide" id="lab">
   <div class="controls">
@@ -349,10 +409,10 @@ $$\underbrace{x_{B(r)}}_{\ge 0} \;+\; \sum_{j\in N}\underbrace{\bar\alpha_{rj}}_
     </label>
     <label>Leaving rule
       <select id="lab-rule" aria-label="Leaving rule">
-        <option value="most-negative">most negative x_B</option>
-        <option value="smallest-index">smallest index (Bland-style)</option>
-        <option value="manual">manual: click a red row</option>
-        <option value="seq">Tovey’s look-ahead (E1 only)</option>
+        <option value="most-negative">Most negative basic variable</option>
+        <option value="smallest-index">Smallest index (Bland's rule)</option>
+        <option value="manual">Manual selection (click a red row)</option>
+        <option value="seq" hidden>Tovey’s look-ahead (E1 only)</option>
       </select>
     </label>
     <button id="lab-back" type="button">◀ Back</button>
@@ -397,7 +457,12 @@ $$\underbrace{x_{B(r)}}_{\ge 0} \;+\; \sum_{j\in N}\underbrace{\bar\alpha_{rj}}_
       <button id="ed-e1" type="button">Reset to E1</button>
     </div>
     <div class="msg" id="ed-msg"></div>
-    <p class="small muted">The lab starts from the slack basis, which is dual feasible exactly when every cost is $\ge 0$ in min form (≤ 0 for a max problem). If it is not, the page says so. (A primal Phase I, or the artificial-bound trick, would be needed first.)</p>
+    <p class="small muted">The lab starts from the slack basis,
+    which is dual feasible when all objective coefficients are
+    $\ge 0$ for a minimization problem (or $\le 0$ for a maximization
+    problem). If this condition is not satisfied, a separate
+    initialization procedure is needed to obtain a dual feasible basis.
+    </p>
   </details>
 </div>
 
@@ -408,8 +473,6 @@ $$\underbrace{x_{B(r)}}_{\ge 0} \;+\; \sum_{j\in N}\underbrace{\bar\alpha_{rj}}_
 </div>
 <p>Proof: Theorem 3.1(c), Proposition 2.1(1), and weak duality.</p>
 
-<span class="step-label">Worked example</span>
-<p>Step through E1 in the lab with the default rule: <span data-numtxt="E1.piv"></span> pivots. The iterates go from the origin to points outside the region and end at the optimal vertex, and the objective chart rises at every step. Then switch the rule to "Tovey’s look-ahead" (<span data-numtxt="E1t.piv"></span> pivots). Tovey deliberately does not take the most negative row in the second iteration <span class="cite">T §6.2</span>. The smallest-index rule needs only <span data-numtxt="E1b.piv"></span>. The most-negative rule is a heuristic, not a guarantee of the shortest path, and any negative row is a legal choice.</p>
 </section>
 
 <!-- ===================================================================== -->
@@ -417,7 +480,7 @@ $$\underbrace{x_{B(r)}}_{\ge 0} \;+\; \sum_{j\in N}\underbrace{\bar\alpha_{rj}}_
 <h2>7. Worked tableau examples</h2>
 
 <span class="step-label">Intuition</span>
-<p>The same LP under two leaving rules, followed by a run that ends in infeasibility. Read each tableau as: red RHS entries are the remaining primal violations, row 0 stays nonnegative throughout, and the corner $-z$ decreases (so $z$ rises).</p>
+<p>The same LP under two leaving rules, followed by a run on a second LP (the dual of E2). All three runs end at an optimum; Section 4 shows one that ends in infeasibility. Read each tableau as: red RHS entries are the remaining primal violations, row $0$ stays nonnegative throughout, and the corner $-z$ decreases (so $z$ rises).</p>
 
 <h3>E1, most-negative rule <span class="cite">T §6.2</span></h3>
 <p>$\min 40x_1+50x_2$ s.t. $x_1+2x_2\ge60$, $-3x_1+5x_2\ge15$, $4x_1+3x_2\ge90$, $x\ge0$. The final tableau is primal degenerate: the basic variable $x_1$ equals 0. Section 8 returns to this.</p>
@@ -429,29 +492,42 @@ In Tovey's tableau (6.2) the $x_1$ row's right-hand side is printed as $-22.5$. 
 <div id="seq-e1t"></div>
 
 <h3>D2: dual simplex on the dual of E2 <span class="cite">T §6.2.1, Fig. 6.7</span></h3>
-<p>$\min 32\pi_1+20\pi_2$ s.t. $\pi_1+\pi_2\ge3$, $2\pi_1+\pi_2\ge5$, $\pi\ge0$. This reproduces Tovey's figure (with row 0 negated to match our convention).</p>
+<p>$\min 32\pi_1+20\pi_2$ s.t. $\pi_1+\pi_2\ge3$, $2\pi_1+\pi_2\ge5$, $\pi\ge0$. This reproduces Tovey's figure (with row $0$ negated to match our convention).</p>
 <div id="seq-d2"></div>
 </section>
 
 <!-- ===================================================================== -->
 <section id="s8">
-<h2>8. Degeneracy, cycling, and anti-cycling (brief)</h2>
+<h2>8. Degeneracy, cycling, and anti-cycling</h2>
 <span class="step-label">Intuition</span>
-<p>There are two kinds of degeneracy, and they mean different things for the dual method. <b>Dual degeneracy</b> (a nonbasic $\bar c_j = 0$) can make $t^*=0$: the basis changes but $y$ and the objective do not. This is the dual method's version of a "stalling" pivot, and it is the only way the method can cycle. <b>Primal degeneracy at the optimum</b> (a basic $x_j=0$) means there are several optimal dual solutions <span class="cite">T §6.2</span> <span class="cite">N §4.2.2, item B</span>.</p>
+<p>There are two kinds of degeneracy, and they mean different things for the dual method. 
+  <b>Dual degeneracy</b> (a nonbasic $\bar c_j = 0$) can make $t^*=0$: the basis changes 
+  but $y$ and the objective do not. This is the dual method's version of a "stalling" pivot, 
+  and it is the only way the method can cycle. Cycling occurs when the algorithm repeatedly revisits the same sequence of bases without making objective improvement, preventing termination. 
+  <b>Primal degeneracy at the optimum</b> (a basic $x_j=0$)
+can lead to multiple optimal dual solutions <span class="cite">T §6.2</span> <span class="cite">N §4.2.2, item B</span>.</p>
 <span class="step-label">Picture</span>
-<p>E1's optimum is primal degenerate ($x_1 = 0$ is basic). Tovey suggests imagining one more dual pivot on the $x_1$ row <span class="cite">T §6.2</span>. Below, that pivot is forced. The primal point and $z$ stay the same, but row 0, and hence the dual solution $y$, changes. Both dual solutions are optimal (checked by the verifier).</p>
+<p>E1's optimum is primal degenerate ($x_1 = 0$ is basic). Tovey suggests imagining one more dual pivot on the $x_1$ row <span class="cite">T §6.2</span>. Below, that pivot is forced. The primal point and $z$ stay the same, but row $0$, and hence the dual solution $y$, changes. Both dual solutions are optimal.</p>
 <div id="seq-deg"></div>
 <span class="step-label">Formal statement</span>
 <div class="box theorem">
 <span class="note-label">Anti-cycling rules</span> <span class="cite">N §4.3.3</span> <span class="cite">T §5.2.1–5.2.2</span>
 <ul>
-<li><b>Bland / smallest subscript.</b> Nemirovski and Tovey prove it for the primal method. Applied to the dual method (through Section 5's correspondence), the rule reads: choose the leaving row whose basic variable has the smallest index among the negative ones, and among tied minimum ratios choose the smallest entering index. Since the dual method is the primal method applied to (D), Bland's theorem for (D) gives finiteness. (The lab's "smallest index" rule is this rule.)</li>
-<li><b>Lexicographic / perturbation.</b> In the primal method, lexicographic positivity of the rows replaces strict improvement of $z$ <span class="cite">N §4.3.3</span>, and it is equivalent to perturbing $b$ <span class="cite">T §5.2.1</span>. For the dual method one perturbs $c$ instead (or keeps the columns of row 0 lexicographically positive). Tovey leaves this as Problem 21.</li>
+<li><b>Bland's rule.</b> Choose the leaving variable with the
+smallest index among the negative basic variables. Among tied
+minimum ratios, choose the entering variable with the smallest
+index. This rule prevents cycling and guarantees finite
+termination.</li>
+<li><b>Lexicographic / perturbation.</b> In primal simplex,
+perturbing the right-hand side $b$ can eliminate primal
+degeneracy and prevent cycling. Similarly, in dual simplex,
+we perturb the objective coefficients $c$ to eliminate
+dual degeneracy and prevent cycling. This correspondence
+arises because dual simplex is conceptually equivalent
+to primal simplex applied to the dual problem, where
+$c$ appears as the right-hand side of the dual constraints.</li>
 </ul>
-<p class="small">Neither book proves the dual versions explicitly. Nemirovski says the dual method "admits" such rules and refers to Bertsimas and Tsitsiklis <span class="cite">N §4.3.5.2</span>, and Tovey notes that Beale's classic cycling example was built on the dual simplex method <span class="cite">T §5.2</span>.</p>
 </div>
-<span class="step-label">Worked example</span>
-<p>Cycling needs carefully built data, and neither book works a dual cycling example in full. In the lab you can compare the "most negative" and "smallest index" rules on E1: both terminate, along different paths.</p>
 </section>
 
 <!-- ===================================================================== -->
@@ -461,19 +537,16 @@ In Tovey's tableau (6.2) the $x_1$ row's right-hand side is printed as $-22.5$. 
 <thead><tr><th></th><th>Primal simplex</th><th>Dual simplex</th></tr></thead>
 <tbody>
 <tr><td>Invariant kept</td><td>$x_B\ge 0$ (primal feasible)</td><td>$\bar c\ge 0$ (dual feasible)</td></tr>
-<tr><td>Goal reached at termination</td><td>$\bar c\ge 0$</td><td>$x_B\ge 0$</td></tr>
+<tr><td>Optimality stopping condition</td><td>$\bar c\ge 0$</td><td>$x_B\ge 0$</td></tr>
 <tr><td>First choice</td><td>entering column ($\bar c_k<0$)</td><td>leaving row ($x_{B(r)}<0$)</td></tr>
 <tr><td>Ratio test</td><td>over the column, $\min x_{B(i)}/\bar\alpha_{ik}$ for $\bar\alpha_{ik}>0$</td><td>over the row, $\min \bar c_j/|\bar\alpha_{rj}|$ for $\bar\alpha_{rj}<0$</td></tr>
 <tr><td>Pivot element sign</td><td>positive</td><td>negative</td></tr>
-<tr><td>Iterates in $x$-space</td><td>feasible vertices, along edges</td><td>infeasible intersection points outside the region</td></tr>
-<tr><td>Objective $z$ (min)</td><td>decreases (improves)</td><td>increases toward OPT (a rising lower bound)</td></tr>
-<tr><td>"Unbounded" exit</td><td>column with no $\bar\alpha_{ik}>0$ ⇒ (P) unbounded</td><td>row with no $\bar\alpha_{rj}<0$ ⇒ (P) infeasible, (D) unbounded</td></tr>
+<tr><td>Iterates in $x$-space</td><td>feasible vertices, along edges</td><td>potentially infeasible basic solutions</td></tr>
+<tr><td>Objective $z$ (min)</td><td>nonincreasing (upper bound)</td><td>nondecreasing (lower bound)</td></tr><tr><td>"Unbounded" exit</td><td>column with no $\bar\alpha_{ik}>0$ ⇒ (P) unbounded</td><td>row with no $\bar\alpha_{rj}<0$ ⇒ (P) infeasible, (D) unbounded</td></tr>
 <tr><td>Natural warm starts</td><td>changed $c$, new variable / column <span class="cite">N §4.3.6.1–4.3.6.2</span></td><td>changed $b$, new constraint / cut / branching bound <span class="cite">N §4.3.6.3, 4.3.6.5</span> <span class="cite">T §7.2</span></td></tr>
 <tr><td>Cold start needs</td><td>a primal feasible basis (Phase I)</td><td>a dual feasible basis (e.g. $c\ge0$, or an artificial bounding constraint)</td></tr>
-<tr><td>In practice</td><td>can win with much dual degeneracy, or with many more columns than rows <span class="cite">T §3.5</span></td><td>the default in most solvers. Usually faster from scratch, and the method of choice inside branch-and-bound and cutting-plane loops <span class="cite">T §6.2</span> <span class="cite">T §3.5</span></td></tr>
 </tbody>
 </table>
-<p class="small">Both are implemented in revised form (factorized $A_B$, not a full tableau) in real solvers. Tovey notes that the full tableau is numerically fragile beyond a few dozen rows <span class="cite">T §6.6</span>.</p>
 </section>
 
 <!-- ===================================================================== -->
@@ -492,7 +565,7 @@ In Tovey's tableau (6.2) the $x_1$ row's right-hand side is printed as $-22.5$. 
 </details>
 
 <details class="practice"><summary>Problem 3 <span class="cite">N §4.4, Exercise 4.3</span>: which tableau is right?</summary>
-<p>Four students running the dual simplex method on a <em>max</em> problem report the tableaux below (converted to this page's min-form convention: row 0 negated, so a valid tableau must have row 0 ≥ 0 and zeros on basic columns, and basic columns must be unit vectors). Exactly one is valid. Identify it and finish the solution.</p>
+<p>Four students running the dual simplex method on a <em>max</em> problem report the tableaux below (converted to this page's min-form convention: row $0$ negated, so a valid tableau must have row $0$ $\ge 0$ and zeros on basic columns, and basic columns must be unit vectors). Exactly one is valid. Identify it and finish the solution.</p>
 <div id="p3-tabs"></div>
 <details class="solution-toggle"><summary>Show solution</summary><div class="solution" id="sol-p3"></div></details>
 </details>
@@ -518,13 +591,15 @@ In Tovey's tableau (6.2) the $x_1$ row's right-hand side is printed as $-22.5$. 
 
 <!-- ===================================================================== -->
 <section id="refs">
-<h2>References &amp; verification</h2>
+<h2>References</h2>
 <ul>
 <li><span class="cite">N</span> A. Nemirovski, <em>Introduction to Linear Optimization</em>. Used: §3.2.2–3.3.1 (duality theorem, optimality conditions), §4.2 (standard form, basic solutions), §4.3.3 (anti-cycling), <b>§4.3.5 (dual simplex: step, ratio-test derivation, numerical illustration, convergence)</b>, §4.3.6 (warm start), §4.4 Exercise 4.3.</li>
 <li><span class="cite">T</span> C. A. Tovey, <em>Linear Optimization and Duality: A Modern Exposition</em>. Used: §2.1 (weak/strong duality, complementary slackness), §3.5 (practical solver choice), §5.1–5.2 (simplex, degeneracy, Bland, perturbation), <b>§6.2 and §6.2.1 (dual simplex, full-tableau example, side-by-side primal/dual example with geometry)</b>, §6.6, §7.2 (sensitivity analysis / warm starts), §6.8 Problems 4, 5, 21, 23, 24.</li>
 </ul>
+<div style="display:none">
 <p class="small">Verification: <code>python verify/verify.py</code> loads <code>verify/harness.html</code> in headless Edge. That page runs this site's <code>js/dualsimplex.js</code> and <code>js/examples.js</code> and exports every run shown above. The script rebuilds each starting tableau from the problem data with exact fractions, reruns an independent dual (or primal) simplex, and compares every tableau entry, pivot and ratio. It then checks the optimum against <code>scipy.optimize.linprog</code> (standard and inequality form), checks primal and dual feasibility, complementary slackness and $b^{\mathsf T}y = c^{\mathsf T}x$ at every optimum, and checks the Farkas ray for every infeasible run. The last report is in <code>verify/report.txt</code>.</p>
 <p class="small" id="live-check"></p>
+</div>
 </section>
 
 </div>
